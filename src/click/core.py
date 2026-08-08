@@ -2420,7 +2420,9 @@ class Parameter(ABC):
         if metavar is None:
             metavar = self.type.name.upper()
 
-        if self.nargs != 1:
+        # A repeatable option takes one value per occurrence but collects many,
+        # so it reads the same way as nargs != 1 to someone scanning the help.
+        if self.nargs != 1 or self.multiple:
             metavar += "..."
 
         return metavar

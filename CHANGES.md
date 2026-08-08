@@ -63,6 +63,9 @@ Unreleased
   {class}`ParamType` takes a second optional type parameter describing the
   input value it accepts (`ParamType[int, str]` for a type converting
   strings to integers), defaulting to `Any`. {pr}`3407`
+- An option with `multiple=True` renders its metavar with a trailing `...`
+  (`--foo TEXT...`), so `--help` shows that it may be repeated. Options with an
+  explicit `metavar`, and flags and counters, are unchanged. {issue}`3652`
 
 ## Version 8.4.2
 

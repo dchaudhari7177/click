@@ -3549,3 +3549,55 @@ def test_flag_value_on_option_with_zero_or_one_args(flag_type, args, expect_outp
     result = runner.invoke(cmd, args)
     assert result.exit_code == 0
     assert result.output == expect_output
+
+
+@pytest.mark.parametrize(
+    ("option", "expected"),
+    [
+        # A repeatable option signals repetition, like nargs != 1 already does.
+        (click.option("--foo", multiple=True), "--foo TEXT..."),
+        (click.option("--foo"), "--foo TEXT"),
+        (click.option("--foo", nargs=2), "--foo TEXT..."),
+        # Both at once appends one ellipsis, not two.
+        (click.option("--foo", nargs=2, multiple=True), "--foo TEXT..."),
+        (click.option("--foo", type=int, multiple=True), "--foo INTEGER..."),
+        (
+            click.option("--foo", type=click.Choice(["a", "b"]), multiple=True),
+            "--foo [a|b]...",
+        ),
+        # An explicit metavar is returned verbatim, untouched.
+        (click.option("--foo", multiple=True, metavar="CUSTOM"), "--foo CUSTOM"),
+    ],
+)
+def test_multiple_option_metavar_ellipsis(runner, option, expected):
+    """https://github.com/pallets/click/issues/3652"""
+
+    @click.command()
+    @option
+    def cmd(foo):
+        pass
+
+    result = runner.invoke(cmd, ["--help"])
+    assert result.exit_code == 0
+    assert expected in result.output
+
+
+@pytest.mark.parametrize(
+    "option",
+    [
+        click.option("--foo", is_flag=True),
+        click.option("--foo", count=True),
+        click.option("--foo/--no-foo"),
+    ],
+)
+def test_valueless_option_metavar_has_no_ellipsis(runner, option):
+    """A flag or counter takes no value, so there is nothing to mark as repeatable."""
+
+    @click.command()
+    @option
+    def cmd(foo):
+        pass
+
+    result = runner.invoke(cmd, ["--help"])
+    assert result.exit_code == 0
+    assert "..." not in result.output
